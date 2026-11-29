@@ -146,6 +146,8 @@ const testBinaryExt = when defined(windows): ".exe" else: ""
 # check the checkout's tooling (``config.nims``, the ``Justfile``) by running
 # ``nim dump`` / ``just`` themselves, not the renderer. ``just test``
 # (``tests/run_suites.nim``) runs them with the rest of the corpus.
+# ``test_no_legacy_isonim_apis`` is not listed either, for the same reason:
+# it reads the checkout's own sources, not the renderer.
 const androidTestSpecs: seq[AndroidTestSpec] = @[
   AndroidTestSpec(source: "tests/test_stub.nim",
     binary: "build/test-bin/test_stub"),

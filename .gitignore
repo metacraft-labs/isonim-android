@@ -22,6 +22,7 @@ tests/test_nimcache_is_worktree_local
 tests/test_just_test_runs_every_suite
 tests/test_loading_boundary_conformance
 tests/test_loading_fallback
+tests/test_no_legacy_isonim_apis
 tests/run_suites
 nim-lib/src/isonim_android/renderer
 *.apk
