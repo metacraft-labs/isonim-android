@@ -63,30 +63,32 @@
 ## test recipe), matching ``isonim``'s own test edges which also use the
 ## default MM.
 ##
-## **Third-party / cross-compile-only paths (NOT consumed here).** The
-## repo's root ``nim.cfg`` also lists ``../nim-everywhere/src``,
-## ``../nim-faststreams`` and ``../nim-stew`` — but those are needed only by
-## the Android ``.so`` cross-compile / ``demo-*`` recipes (which pull the
-## IsoNim examples + platform seams). The HEADLESS test corpus modelled here
-## imports only ``isonim_android/*`` (from ``nim-lib/src``) and ``isonim/*``
-## (from the ``isonim`` sibling); a direct ``nim c -c`` sweep of the whole
-## corpus confirms it compiles with ONLY ``nim-lib/src`` + ``isonim``'s
-## ``src`` on the path (verified: none of the test-reachable
-## ``isonim/theming`` / ``isonim/core`` / ``isonim/components`` /
-## ``isonim/testing/mock_dom`` modules transitively pull faststreams / stew /
-## chronicles). So those three trees are NOT ``uses:`` edges and are NOT on
-## the test ``paths:`` — they would be added only if the Android
-## cross-compile were ever modelled (a follow-up; the ``nim.c`` typed tool
-## models the host C-backend compile, and Android is a separate
-## cross-target back-end).
+## **nim-everywhere IS needed by the test corpus, and ``uses: "isonim"``
+## does not supply it.** ``tests/test_scheduler.nim`` and
+## ``tests/test_loading_fallback.nim`` ``import nim_everywhere`` directly, and
+## every test that imports ``isonim/core/*`` reaches it transitively
+## (``isonim/core/platform`` imports ``nim_everywhere/platform``). The
+## ``uses: "isonim"`` edge threads only the ``src`` roots of the libraries
+## ``isonim`` itself exports (``library isonim``), not the roots of isonim's
+## own ``uses:`` producers, so this recipe declares ``uses:
+## "nim-everywhere"`` itself, as ``isonim-gpui/repro.nim`` does. Without it
+## the compiles would find nim-everywhere only through the repo's root
+## ``nim.cfg`` (``--path:"../nim-everywhere/src"``, read by Nim for every
+## module under the checkout): a hardcoded sibling path, not a declared
+## input. ``../nim-faststreams`` and
+## ``../nim-stew``, also listed in the root ``nim.cfg``, are needed only by
+## the Android ``.so`` cross-compile / ``demo-*`` recipes and are not
+## modelled here.
 ##
 ## **Per-test platform gating.** Every ``tests/test_*.nim`` file is a plain
 ## ``import unittest`` host suite driving the renderer through the MockJNI
 ## shim. NONE carries a ``{.error.}`` module guard, an OS-only ``import``, or
 ## a ``when defined(<os>): quit`` head-guard — the whole corpus is
 ## portable-and-runnable on this Linux host (and on macOS, the repo's Tier-1
-## host). A direct ``nim c -c`` sweep of all 15 files compiles clean with
-## ``-d:mockJni`` + ``--path:nim-lib/src`` + the ``isonim`` ``src`` edge. So
+## host). ``just test`` compiles and runs every listed file with
+## ``-d:mockJni`` + ``--path:nim-lib/src``, the ``isonim`` and
+## ``nim-everywhere`` roots coming from the root ``nim.cfg``; the repro
+## edges get the same roots from the two ``uses:`` edges (see above). So
 ## there are no ``when defined(...)`` extraction gates: a single
 ## unconditional test list, every edge unconditionally in the graph. (The
 ## repo's nimble ``test`` task only ``nim c -r``s ``test_stub`` as the
@@ -228,6 +230,14 @@ package isonim_android:
     # ``requires "isonim >= 0.1.0"`` and the repo's ``nim-lib/nim.cfg``
     # ``--path:../isonim/src``.
     uses: "isonim"
+
+    # The nim-everywhere sibling. ``tests/test_scheduler.nim`` and
+    # ``tests/test_loading_fallback.nim`` import ``nim_everywhere``, and
+    # ``isonim/core/platform`` imports ``nim_everywhere/platform``, so every
+    # test that reaches the reactive core needs its ``src`` root. The
+    # ``uses: "isonim"`` edge passes only isonim's own exported roots, so it
+    # is declared here, as isonim-gpui declares it.
+    uses: "nim-everywhere"
 
   build:
     # Two-edge test template (Package-Model.md §"The test template"): one
