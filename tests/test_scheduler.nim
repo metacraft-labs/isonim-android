@@ -1,6 +1,13 @@
+## The main-thread scheduler: batches, order, pause and resume, and a
+## callback posted by a timer.
+##
+## Fake time is nim-everywhere's `FakeAsyncContext` (driven with
+## `advance` and `runPending`), as in every IsoNim test that waits; nothing
+## sleeps. No other stand-in: the scheduler is the real one.
+
 import unittest
+import nim_everywhere
 import isonim_android/scheduler
-import isonim_android/testing/fake_clock
 
 suite "M3 - Scheduler":
   setup:
@@ -29,15 +36,24 @@ suite "M3 - Scheduler":
     resumeScheduler()
     check isPaused() == false
 
-  test "scheduler with FakeClock":
+  test "scheduler with a timer on fake time":
+    # Time is IsoNim's `FakeAsyncContext` over the nim-everywhere clock, the
+    # same fake time the reactive core's async values run on.
+    let ctx = newFakeAsyncContext()
+    ctx.install()
+    defer: ctx.uninstall()
     var timerFired = false
     var schedulerRan = false
-    let clock = newFakeClock()
-    discard clock.schedule(1.0, proc() =
+    discard scheduleAt(1000, proc() =
       timerFired = true
       scheduleOnMainThread(proc() = schedulerRan = true)
     )
-    clock.advance(1.0)
+    ctx.advance(999)
+    ctx.runPending()
+    check timerFired == false
+    check flushPending() == 0
+    ctx.advance(1)
+    ctx.runPending()
     check timerFired == true
     let flushed = flushPending()
     check flushed == 1
