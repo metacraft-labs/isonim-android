@@ -126,12 +126,15 @@ demo-build:
       --path:../nim-faststreams \
       --path:../nim-stew \
       --nimcache:nimcache/demo \
+      --out:build/demo/main_android \
       ../isonim-examples/task_app/main_android.nim
 
 # Run the canonical task-app demo (headless / MockJNI mode). Sources
 # live in `isonim-examples/task_app/` per the EX-M6 migration. Prints
 # `Task app Android mounted; root.childCount=4` + `After adds, tasks: 2`
-# (mirrors EX-M3 / EX-M4 / EX-M5).
+# (mirrors EX-M3 / EX-M4 / EX-M5). Both demo recipes write the binary
+# under this repo's build/, not next to the sources in the sibling
+# isonim-examples checkout, which does not ignore it.
 demo-run:
     nim c -r \
       --mm:orc \
@@ -143,6 +146,7 @@ demo-run:
       --path:../nim-faststreams \
       --path:../nim-stew \
       --nimcache:nimcache/demo \
+      --out:build/demo/main_android \
       ../isonim-examples/task_app/main_android.nim
 
 # Cross-compile the task-app demo as an Android .so library
