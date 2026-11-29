@@ -150,6 +150,28 @@ just test-device          # instrumented tests on a connected device (Tier 3)
 just test-snapshots       # Paparazzi branded-scenario snapshots
 ```
 
+## Loading boundary
+
+`isonim_android/loading` provides `Loading`, the Android renderer's
+loading boundary over IsoNim's shared `isonim/core/loading`:
+
+```nim
+import isonim_android/[renderer, loading]
+
+r.Loading(parent,
+  proc(): AndroidElement = articleView(vm.article.read),  # the content
+  proc(): AndroidElement = r.createElement("spinner"))    # the fallback
+```
+
+While a value read with `read` under the content has no answer yet, the
+fallback's view sits in the boundary's place among `parent`'s children;
+when the answer arrives the content's view replaces it there (one
+`insertBefore` and one `removeChild`, which the Kotlin host replays). A
+new question for an answer already shown keeps the content, and a failure
+goes to the enclosing error boundary. An app that does not import the
+module does not carry it. `tests/test_loading_boundary_conformance.nim`
+runs IsoNim's conformance suite against it.
+
 ## Project structure
 
 ```text
@@ -162,6 +184,7 @@ isonim-android/
 │   └── src/main/                            # MainActivity + NimBridge + jniLibs/
 ├── nim-lib/src/isonim_android/
 │   ├── renderer.nim                         # AndroidRenderer (RendererBackend impl)
+│   ├── loading.nim                          # Loading: the loading boundary component
 │   ├── jni_callbacks.nim                    # mock vs command-buffer dispatch shim
 │   ├── jni_stub.nim                         # JNI_OnLoad smoke export
 │   ├── callbacks.nim                        # callback id registry
