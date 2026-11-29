@@ -179,6 +179,8 @@ const androidTestSpecs: seq[AndroidTestSpec] = @[
     binary: "build/test-bin/test_cross_renderer"),
   AndroidTestSpec(source: "tests/test_loading_boundary_conformance.nim",
     binary: "build/test-bin/test_loading_boundary_conformance"),
+  AndroidTestSpec(source: "tests/test_loading_fallback.nim",
+    binary: "build/test-bin/test_loading_fallback"),
 ]
 
 package isonim_android:

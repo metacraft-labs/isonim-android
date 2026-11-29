@@ -56,7 +56,7 @@ build-native-controls:
     echo "Built (native controls): app/src/main/jniLibs/arm64-v8a/libisonim.so"
     file app/src/main/jniLibs/arm64-v8a/libisonim.so
 
-# Build what `repro build` builds: the sixteen host test binaries that
+# Build what `repro build` builds: the seventeen host test binaries that
 # `repro.nim` declares (`androidTestSpecs`), into `build/test-bin/<stem>`,
 # with the flags its `buildNimUnittest` edges pass (`--threads:on
 # --hints:off --warnings:off -d:mockJni --path:nim-lib/src`). The renderer is
@@ -86,7 +86,8 @@ build:
         test_accessibility \
         test_theme_android \
         test_cross_renderer \
-        test_loading_boundary_conformance; do
+        test_loading_boundary_conformance \
+        test_loading_fallback; do
       nim c --threads:on --hints:off --warnings:off -d:mockJni \
         --path:nim-lib/src \
         --nimcache:"nimcache/build/$stem" \

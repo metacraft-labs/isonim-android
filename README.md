@@ -170,7 +170,8 @@ when the answer arrives the content's view replaces it there (one
 new question for an answer already shown keeps the content, and a failure
 goes to the enclosing error boundary. An app that does not import the
 module does not carry it. `tests/test_loading_boundary_conformance.nim`
-runs IsoNim's conformance suite against it.
+runs IsoNim's conformance suite against it, and
+`tests/test_loading_fallback.nim` checks the view tree and the JNI calls.
 
 ## Project structure
 
