@@ -10,11 +10,29 @@ verify-env:
     echo "Gradle:  $(gradle --version 2>/dev/null | grep '^Gradle')"
     echo "Devices: $(adb devices 2>/dev/null | grep -c 'device$') connected"
 
-# Build Nim .so for Android ARM64 (Nim-driven branded UI via command buffer)
-build-native:
+# The Nix dev shell exports NDK_HOST_TAG, NDK_CC, and NDK_SYSROOT for this
+# host (darwin-x86_64 on macOS, including Apple Silicon; linux-x86_64 on
+# Linux). Cross-compile recipes read those variables; they do not pick a
+# prebuilt directory themselves.
+require-ndk-cc:
     #!/usr/bin/env bash
     set -euo pipefail
-    NDK_CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android34-clang"
+    if [[ -z "${NDK_CC:-}" || ! -e "$NDK_CC" ]]; then
+      printf 'error: NDK compiler does not exist: NDK_CC=%q\n' "${NDK_CC:-}" >&2
+      printf 'error: NDK_HOST_TAG=%q\n' "${NDK_HOST_TAG:-}" >&2
+      printf 'error: ANDROID_NDK_HOME=%q\n' "${ANDROID_NDK_HOME:-}" >&2
+      printf 'error: enter the Nix dev shell so it can export NDK_HOST_TAG, NDK_CC, and NDK_SYSROOT\n' >&2
+      exit 1
+    fi
+    if [[ ! -x "$NDK_CC" ]]; then
+      printf 'error: NDK compiler is not executable: %q\n' "$NDK_CC" >&2
+      exit 1
+    fi
+
+# Build Nim .so for Android ARM64 (Nim-driven branded UI via command buffer)
+build-native: require-ndk-cc
+    #!/usr/bin/env bash
+    set -euo pipefail
     mkdir -p app/src/main/jniLibs/arm64-v8a
     nim c \
       --os:android --cpu:arm64 \
@@ -33,10 +51,9 @@ build-native:
     file app/src/main/jniLibs/arm64-v8a/libisonim.so
 
 # Build Nim .so for Android ARM64 with native controls (via -d:nativeControls)
-build-native-controls:
+build-native-controls: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
-    NDK_CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android34-clang"
     mkdir -p app/src/main/jniLibs/arm64-v8a
     nim c \
       --os:android --cpu:arm64 \
@@ -161,10 +178,9 @@ demo-run:
 # rebuildTaskAppUI}` JNI symbols that a Kotlin host shell can call to
 # populate `isonim_android/command_buffer` with the task-app view tree.
 # Pairs with RS-M6 for the streaming/screencap surface.
-demo-build-android:
+demo-build-android: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
-    NDK_CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android34-clang"
     mkdir -p nimcache/demo-android
     nim c \
       --os:android --cpu:arm64 \
@@ -200,10 +216,9 @@ demo-build-android:
 # (variant B in the EX-M22 architectural notes). Both libs coexist in
 # the same Android process; the Kotlin shells route to whichever one
 # matches the active demo Intent extra.
-demo-build-android-settings:
+demo-build-android-settings: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
-    NDK_CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android34-clang"
     mkdir -p nimcache/settings-android
     nim c \
       --os:android --cpu:arm64 \
