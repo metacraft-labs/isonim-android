@@ -94,15 +94,21 @@ build:
         --out:"build/test-bin/$stem" "tests/$stem.nim"
     done
 
-# Run every Nim host test suite (Tier 1 — no Android SDK or device needed).
-# `tests/run_suites.nim` compiles and runs each `tests/test_*.nim` it finds,
-# with the flags of `repro.nim`'s test edges (`-d:mockJni`, MockJNI backend),
-# prints PASS/FAIL per file and a `suites: N run, P passed, F failed` total,
-# and exits non-zero if any suite failed. It globs instead of listing files
-# so no suite can be left unscheduled; this recipe used to name two of them.
+# Run every Nim host test suite (Tier 1 — no Android device needed), then
+# the NDK host-prebuilt check. `tests/run_suites.nim` compiles and runs each
+# `tests/test_*.nim` it finds, with the flags of `repro.nim`'s test edges
+# (`-d:mockJni`, MockJNI backend), prints PASS/FAIL per file and a
+# `suites: N run, P passed, F failed` total, and exits non-zero if any suite
+# failed. It globs instead of listing files so no suite can be left
+# unscheduled; this recipe used to name two of them.
 # `tests/test_just_test_runs_every_suite.nim` checks that it stays that way.
+# `tests/check_ndk_host_prebuilt.sh` is the Linux cross-compile gate: inside
+# the Nix dev shell it requires `$NDK_CC` and `$NDK_SYSROOT` to exist, rejects
+# a hard-coded macOS NDK prebuilt directory in any recipe or flake file, and
+# checks that `just build-native` writes an aarch64 ELF `libisonim.so`.
 test:
     nim r --hints:off tests/run_suites.nim
+    ./tests/check_ndk_host_prebuilt.sh
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Task-app demo (canonical home in isonim-examples since EX-M6)
