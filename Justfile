@@ -10,11 +10,35 @@ verify-env:
     echo "Gradle:  $(gradle --version 2>/dev/null | grep '^Gradle')"
     echo "Devices: $(adb devices 2>/dev/null | grep -c 'device$') connected"
 
-# Build Nim .so for Android ARM64 (Nim-driven branded UI via command buffer)
-build-native:
+# The Nix dev shell exports NDK_HOST_TAG, NDK_CC, and NDK_SYSROOT for this
+# host (darwin-x86_64 on macOS, including Apple Silicon; linux-x86_64 on
+# x86_64 Linux). Cross-compile recipes read those variables; they do not pick
+# a prebuilt directory themselves. The NDK ships no toolchain for aarch64
+# Linux, where the shell exports NDK_NO_HOST_PREBUILT instead and this
+# recipe says so.
+require-ndk-cc:
     #!/usr/bin/env bash
     set -euo pipefail
-    NDK_CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android34-clang"
+    if [[ -n "${NDK_NO_HOST_PREBUILT:-}" ]]; then
+      printf 'error: the Android NDK ships no prebuilt toolchain for %s; cross-compile on x86_64 Linux or macOS\n' "$NDK_NO_HOST_PREBUILT" >&2
+      exit 1
+    fi
+    if [[ -z "${NDK_CC:-}" || ! -e "$NDK_CC" ]]; then
+      printf 'error: NDK compiler does not exist: NDK_CC=%q\n' "${NDK_CC:-}" >&2
+      printf 'error: NDK_HOST_TAG=%q\n' "${NDK_HOST_TAG:-}" >&2
+      printf 'error: ANDROID_NDK_HOME=%q\n' "${ANDROID_NDK_HOME:-}" >&2
+      printf 'error: enter the Nix dev shell so it can export NDK_HOST_TAG, NDK_CC, and NDK_SYSROOT\n' >&2
+      exit 1
+    fi
+    if [[ ! -x "$NDK_CC" ]]; then
+      printf 'error: NDK compiler is not executable: %q\n' "$NDK_CC" >&2
+      exit 1
+    fi
+
+# Build Nim .so for Android ARM64 (Nim-driven branded UI via command buffer)
+build-native: require-ndk-cc
+    #!/usr/bin/env bash
+    set -euo pipefail
     mkdir -p app/src/main/jniLibs/arm64-v8a
     nim c \
       --os:android --cpu:arm64 \
@@ -33,10 +57,9 @@ build-native:
     file app/src/main/jniLibs/arm64-v8a/libisonim.so
 
 # Build Nim .so for Android ARM64 with native controls (via -d:nativeControls)
-build-native-controls:
+build-native-controls: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
-    NDK_CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android34-clang"
     mkdir -p app/src/main/jniLibs/arm64-v8a
     nim c \
       --os:android --cpu:arm64 \
@@ -94,15 +117,23 @@ build:
         --out:"build/test-bin/$stem" "tests/$stem.nim"
     done
 
-# Run every Nim host test suite (Tier 1 — no Android SDK or device needed).
-# `tests/run_suites.nim` compiles and runs each `tests/test_*.nim` it finds,
-# with the flags of `repro.nim`'s test edges (`-d:mockJni`, MockJNI backend),
-# prints PASS/FAIL per file and a `suites: N run, P passed, F failed` total,
-# and exits non-zero if any suite failed. It globs instead of listing files
-# so no suite can be left unscheduled; this recipe used to name two of them.
+# Run every Nim host test suite (Tier 1 — no Android device needed), then
+# the NDK host-prebuilt check. `tests/run_suites.nim` compiles and runs each
+# `tests/test_*.nim` it finds, with the flags of `repro.nim`'s test edges
+# (`-d:mockJni`, MockJNI backend), prints PASS/FAIL per file and a
+# `suites: N run, P passed, F failed` total, and exits non-zero if any suite
+# failed. It globs instead of listing files so no suite can be left
+# unscheduled; this recipe used to name two of them.
 # `tests/test_just_test_runs_every_suite.nim` checks that it stays that way.
+# `tests/check_ndk_host_prebuilt.sh` rejects a hard-coded NDK prebuilt host
+# directory in any tracked file, checks the dev shell's host mapping for every
+# system the flake declares (with `nix`), and checks that `require-ndk-cc`
+# refuses clearly. Inside the dev shell it also checks this host's `$NDK_CC`
+# and `$NDK_SYSROOT` and that `just build-native` writes an aarch64 ELF
+# `libisonim.so`; outside it (no `ANDROID_NDK_HOME`) that part is skipped.
 test:
     nim r --hints:off tests/run_suites.nim
+    ./tests/check_ndk_host_prebuilt.sh
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Task-app demo (canonical home in isonim-examples since EX-M6)
@@ -155,10 +186,9 @@ demo-run:
 # rebuildTaskAppUI}` JNI symbols that a Kotlin host shell can call to
 # populate `isonim_android/command_buffer` with the task-app view tree.
 # Pairs with RS-M6 for the streaming/screencap surface.
-demo-build-android:
+demo-build-android: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
-    NDK_CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android34-clang"
     mkdir -p nimcache/demo-android
     nim c \
       --os:android --cpu:arm64 \
@@ -194,10 +224,9 @@ demo-build-android:
 # (variant B in the EX-M22 architectural notes). Both libs coexist in
 # the same Android process; the Kotlin shells route to whichever one
 # matches the active demo Intent extra.
-demo-build-android-settings:
+demo-build-android-settings: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
-    NDK_CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android34-clang"
     mkdir -p nimcache/settings-android
     nim c \
       --os:android --cpu:arm64 \

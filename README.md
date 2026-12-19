@@ -41,6 +41,11 @@ main looper, and the two communicate via the JNI command buffer.
 - macOS (Apple Silicon or Intel) or Linux with the Android NDK (the
   Nix dev shell ships everything: a pinned Nim 2.2, the Android SDK
   + NDK, JDK 17, Gradle 8.14, Kotlin 2.3, and `adb`).
+  The `.so` cross-compile recipes need an NDK toolchain for the host:
+  the dev shell exports `NDK_CC` and `NDK_SYSROOT` from the NDK's
+  `darwin-x86_64` tree on macOS and its `linux-x86_64` tree on x86_64
+  Linux. The NDK ships no toolchain for aarch64 Linux, so there those
+  recipes stop with an error; the host tests still run.
 - A connected Android device with USB debugging enabled, or an
   emulator (`emulator` + `avdmanager` are also in the dev shell).
 - The `isonim` core library checked out as a sibling: `../isonim/`,
