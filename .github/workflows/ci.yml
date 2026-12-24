@@ -26,23 +26,12 @@ jobs:
       # shared setup-nix action (Nix is already on the self-hosted runners;
       # binary-cache traffic goes through the org Attic substituter), which
       # replaces the DeterminateSystems installer and magic-nix-cache actions.
-      # Its token is minted from the CI Token Provider app, the same way
-      # `ci-reprobuild.yml` mints it.
-      - name: Mint installation token for cross-repo sibling clones
-        id: ci_token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.CI_TOKEN_PROVIDER_APP_ID }}
-          private-key: ${{ secrets.CI_TOKEN_PROVIDER_PRIVATE_KEY }}
-          owner: metacraft-labs
-
       - uses: actions/checkout@v4
 
       - name: Setup dev env (clones .github/sibling-repos)
         uses: metacraft-labs/metacraft-github-actions/setup-dev-env@dev
         with:
           env-flavor: nix
-          gh-token: ${{ steps.ci_token.outputs.token }}
           substituters: ${{ vars.ATTIC_SUBSTITUTER }}
           trusted-public-keys: ${{ vars.ATTIC_TRUSTED_PUBLIC_KEY }}
 
