@@ -99,11 +99,9 @@
 ## are Gradle+device suites, not Nim ``unittest`` files, and are out of scope
 ## for the ``nim.c`` test template.)
 ##
-## **Tool provisioning.** ``defaultToolProvisioning "path"`` matches the
-## canonical recipes: the nix dev shell puts ``nim`` + ``gcc`` on ``PATH``,
-## so the weak-local PATH resolver is the right default. Without it
-## ``repro build`` refuses to run with "typed tool provisioning is required
-## for uses declarations".
+## **Tool provisioning.** On Linux and macOS the tools come from ``PATH``,
+## where the flake's dev shell puts them (``devEnv:``). Windows realizes the
+## declared tools from pinned archives.
 
 import repro_project_dsl
 import repro_dsl_stdlib/foreign_env
@@ -197,7 +195,9 @@ package isonim_android:
     when not defined(windows):
       useFlakeDevShell()
 
-  defaultToolProvisioning "path"
+  # ``path`` takes tools from ``PATH`` only. Windows has no flake shell to
+  # put them there, so it realizes the declared tools from pinned archives.
+  defaultToolProvisioning(when defined(windows): "tarball" else: "path")
 
   uses:
     # Toolchain floor — the PATH-resolvable binaries the build needs. ``nim``
@@ -215,10 +215,9 @@ package isonim_android:
     # On Linux and macOS the flake dev shell supplies it, but ``devEnv:``
     # activates that shell only off Windows, so on Windows nothing did and
     # those steps failed with "The term 'just' is not recognized". Declaring
-    # it for every OS keeps one toolchain list: path mode takes ``just``
-    # from the caller's PATH and realizes the package's release archive
-    # only when it is absent there; where the flake shell is active, its
-    # ``just`` still comes first on ``repro exec``'s PATH.
+    # it for every OS keeps one toolchain list: Windows realizes the
+    # package's release archive; where the flake shell is active, its
+    # ``just`` comes first on ``repro exec``'s PATH.
     "just >=1"
 
     # SC-11 develop-mode sibling edge — the IsoNim core. ``uses: "isonim"``

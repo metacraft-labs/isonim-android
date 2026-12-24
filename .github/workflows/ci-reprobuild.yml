@@ -83,6 +83,19 @@ jobs:
         # Materialises the `test` collection.
         run: dev-exec repro test
 
+      # The Justfile's bash recipes need `cygpath`, which Git for Windows
+      # keeps in `usr\bin`; these jobs do not have that directory on PATH.
+      - name: Put cygpath on PATH (Windows)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $git = (Get-Command git -ErrorAction Stop).Source
+          $usrBin = Join-Path (Split-Path -Parent (Split-Path -Parent $git)) "usr\bin"
+          if (-not (Test-Path -LiteralPath (Join-Path $usrBin "cygpath.exe"))) {
+            throw "no cygpath.exe in $usrBin (git is $git)"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $usrBin
+
       - name: just build (cross-check)
         # Re-runs the legacy `just build` path inside the same env so
         # we catch silent divergences between `repro build` outputs
