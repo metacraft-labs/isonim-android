@@ -14,9 +14,7 @@
 # needs a revision FROM the lock, so `lock_unavailable()` degrades to a
 # `::warning::` and the clones proceed.
 #
-# Each SHA below is the tip of the ref that sibling's own repository actually
-# uses as its default branch, verified to exist with `git ls-remote` (the refs
-# are NOT uniformly `main` -- see the `@<branch>` note on each line).
+# Each SHA below is the revision `repro.lock` pins for that sibling.
 #
 # THIS IS THE FALLBACK, NOT THE GOAL. `clone-siblings.sh` prescribes it in
 # that order: (1) declare these repos in isonim-android's project manifest in
@@ -34,11 +32,11 @@
 # `nim_everywhere/platform`, so `tests/test_cross_renderer.nim` cannot compile
 # without nim-everywhere.
 #
-# Keep the isonim SHA equal to the isonim revision in `repro.lock`. `repro
+# Keep both SHAs equal to the revisions in `repro.lock`. `repro
 # build` refuses a sibling checkout whose HEAD differs from the consumer
 # lock's pin ("cross-repo producer "isonim" source revision mismatch"), so a
 # pin here that disagrees with the lock fails ci-reprobuild before anything is
 # compiled. Move both together: edit the SHA here and run
 # `repro lock update isonim --to=<sha>`.
-isonim=37123d29caca7f6880fd8380a9cf3f44e883587c  # isonim@dev tip (2026-10-31)
-nim-everywhere=23cf930e5b2463d964579b318e01e4ef1cab63b3  # nim-everywhere@dev tip (2026-11-06)
+isonim=715968dd3c0905278be2f9fac7f9ea05bc43e0a5  # the repro.lock pin
+nim-everywhere=a9cd458b25080c50047346d6f974e22ab442c17a  # the repro.lock pin
