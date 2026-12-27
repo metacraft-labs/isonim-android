@@ -20,7 +20,7 @@
           platformVersions = [ "34" ];
           buildToolsVersions = [ "34.0.0" ];
           includeNDK = true;
-          includeEmulator = true;
+          includeEmulator = "if-supported";
           includeSystemImages = true;
           systemImageTypes = [ "google_apis" ];
           abiVersions = [ "arm64-v8a" ];

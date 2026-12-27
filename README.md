@@ -47,7 +47,8 @@ main looper, and the two communicate via the JNI command buffer.
   Linux. The NDK ships no toolchain for aarch64 Linux, so there those
   recipes stop with an error; the host tests still run.
 - A connected Android device with USB debugging enabled, or an
-  emulator (`emulator` + `avdmanager` are also in the dev shell).
+  emulator (`emulator` + `avdmanager` are also in the dev shell;
+  the SDK has no `emulator` for Linux arm64).
 - The `isonim` core library checked out as a sibling: `../isonim/`,
   plus `../nim-everywhere/`, `../nim-faststreams/`, `../nim-stew/`.
 - The `isonim-examples` sibling (`../isonim-examples/`) for the
