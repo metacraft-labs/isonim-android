@@ -1,3 +1,10 @@
+# `{{rq}}` / `{{rqj}}` (runquota.just) in front of a heavy command make it take
+# a lease from the host's RunQuota budget first, so several checkouts, agent
+# sessions or CI jobs on one host share one budget. Where RunQuota is not
+# installed both are empty and the recipes run the commands as before.
+# `just test-runquota-bridge` checks that every heavy command takes one.
+import 'runquota.just'
+
 # isonim-android — Android renderer for IsoNim via JNI
 
 # Verify environment
@@ -40,7 +47,7 @@ build-native: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p app/src/main/jniLibs/arm64-v8a
-    nim c \
+    {{rq}} nim c \
       --os:android --cpu:arm64 \
       --cc:clang \
       --clang.exe:"$NDK_CC" \
@@ -61,7 +68,7 @@ build-native-controls: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p app/src/main/jniLibs/arm64-v8a
-    nim c \
+    {{rq}} nim c \
       --os:android --cpu:arm64 \
       --cc:clang \
       --clang.exe:"$NDK_CC" \
@@ -111,7 +118,7 @@ build:
         test_cross_renderer \
         test_loading_boundary_conformance \
         test_loading_fallback; do
-      nim c --threads:on --hints:off --warnings:off -d:mockJni \
+      {{rq}} nim c --threads:on --hints:off --warnings:off -d:mockJni \
         --path:nim-lib/src \
         --nimcache:"nimcache/build/$stem" \
         --out:"build/test-bin/$stem" "tests/$stem.nim"
@@ -132,7 +139,7 @@ build:
 # and `$NDK_SYSROOT` and that `just build-native` writes an aarch64 ELF
 # `libisonim.so`; outside it (no `ANDROID_NDK_HOME`) that part is skipped.
 test:
-    nim r --hints:off tests/run_suites.nim
+    {{rq}} nim r --hints:off tests/run_suites.nim
     ./tests/check_ndk_host_prebuilt.sh
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -147,7 +154,7 @@ test:
 # The canonical demo sources live in `isonim-examples/task_app/` per
 # the EX-M6 migration; this repo no longer ships its own port.
 demo-build:
-    nim c \
+    {{rq}} nim c \
       --mm:orc \
       -d:android -d:mockJni \
       --path:../isonim/src \
@@ -167,7 +174,7 @@ demo-build:
 # under this repo's build/, not next to the sources in the sibling
 # isonim-examples checkout, which does not ignore it.
 demo-run:
-    nim c -r \
+    {{rq}} nim c -r \
       --mm:orc \
       -d:android -d:mockJni \
       --path:../isonim/src \
@@ -190,7 +197,7 @@ demo-build-android: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p nimcache/demo-android
-    nim c \
+    {{rq}} nim c \
       --os:android --cpu:arm64 \
       --cc:clang \
       --clang.exe:"$NDK_CC" \
@@ -228,7 +235,7 @@ demo-build-android-settings: require-ndk-cc
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p nimcache/settings-android
-    nim c \
+    {{rq}} nim c \
       --os:android --cpu:arm64 \
       --cc:clang \
       --clang.exe:"$NDK_CC" \
@@ -259,7 +266,7 @@ demo-build-android-settings: require-ndk-cc
 deploy-nimexamples:
     #!/usr/bin/env bash
     set -euo pipefail
-    ./gradlew :app:assembleNimexamplesDebug 2>&1 | tail -3
+    {{rq}} ./gradlew :app:assembleNimexamplesDebug 2>&1 | tail -3
     APK=$(find app/build -name "*nimexamples-debug.apk" -type f | head -1)
     echo "Installing $APK..."
     adb install -r "$APK"
@@ -272,25 +279,25 @@ deploy-nimexamples:
 # real Espresso onView/onClick interactions, and asserts every step
 # against the real Android view tree. No mocks.
 test-nimexamples-device:
-    ./gradlew :app:connectedNimexamplesDebugAndroidTest
+    {{rq}} ./gradlew :app:connectedNimexamplesDebugAndroidTest
 
 # Gradle build
 gradle-build:
-    ./gradlew :app:assembleNativeDebug
+    {{rq}} ./gradlew :app:assembleNativeDebug
 
 # Robolectric tests (Tier 2)
 test-robolectric:
-    ./gradlew :app:testNativeDebugUnitTest
+    {{rq}} ./gradlew :app:testNativeDebugUnitTest
 
 # Instrumented tests (Tier 3)
 test-device:
-    ./gradlew :app:connectedNativeDebugAndroidTest
+    {{rq}} ./gradlew :app:connectedNativeDebugAndroidTest
 
 # Deploy to device (native flavor)
 deploy:
     #!/usr/bin/env bash
     set -euo pipefail
-    ./gradlew :app:assembleNativeDebug
+    {{rq}} ./gradlew :app:assembleNativeDebug
     APK=$(find app/build -name "*native-debug.apk" | head -1)
     adb install -r "$APK"
     adb shell am start -n com.metacraft.isonim.android.native/com.metacraft.isonim.android.MainActivity
@@ -300,7 +307,7 @@ deploy-phone:
     #!/usr/bin/env bash
     set -euo pipefail
     just build-native
-    ./gradlew :app:assembleNativeDebug 2>&1 | tail -2
+    {{rq}} ./gradlew :app:assembleNativeDebug 2>&1 | tail -2
     APK=$(find app/build -name "*native-debug.apk" | head -1)
     echo "Installing $APK..."
     adb install -r "$APK"
@@ -313,7 +320,7 @@ deploy-native:
     #!/usr/bin/env bash
     set -euo pipefail
     just build-native
-    ./gradlew :app:assembleNativeDebug 2>&1 | tail -2
+    {{rq}} ./gradlew :app:assembleNativeDebug 2>&1 | tail -2
     APK=$(find app/build -name "*native-debug.apk" | head -1)
     echo "Installing $APK..."
     adb install -r "$APK"
@@ -325,7 +332,7 @@ deploy-branded:
     #!/usr/bin/env bash
     set -euo pipefail
     just build-native
-    ./gradlew :app:assembleBrandedDebug 2>&1 | tail -2
+    {{rq}} ./gradlew :app:assembleBrandedDebug 2>&1 | tail -2
     APK=$(find app/build -name "*branded-debug.apk" | head -1)
     echo "Installing $APK..."
     adb install -r "$APK"
@@ -340,7 +347,7 @@ deploy-nimnative:
     #!/usr/bin/env bash
     set -euo pipefail
     just build-native-controls
-    ./gradlew :app:assembleNimnativeDebug 2>&1 | tail -2
+    {{rq}} ./gradlew :app:assembleNimnativeDebug 2>&1 | tail -2
     APK=$(find app/build -name "*nimnative-debug.apk" | head -1)
     echo "Installing $APK..."
     adb install -r "$APK"
@@ -349,17 +356,24 @@ deploy-nimnative:
 
 # Render all branded scenario snapshots via Paparazzi (no emulator)
 test-snapshots:
-    ./gradlew :app:testNativeDebugUnitTest --tests "*ScenarioSnapshotTest*"
+    {{rq}} ./gradlew :app:testNativeDebugUnitTest --tests "*ScenarioSnapshotTest*"
 
 # Record new golden snapshots
 snapshot-record:
-    ./gradlew :app:recordPaparazziNativeDebug --tests "*ScenarioSnapshotTest*"
+    {{rq}} ./gradlew :app:recordPaparazziNativeDebug --tests "*ScenarioSnapshotTest*"
 
 # Verify snapshots against golden files
 snapshot-verify:
-    ./gradlew :app:verifyPaparazziNativeDebug --tests "*ScenarioSnapshotTest*"
+    {{rq}} ./gradlew :app:verifyPaparazziNativeDebug --tests "*ScenarioSnapshotTest*"
 
 # Clean
 clean:
     rm -rf nimcache/ app/src/main/jniLibs/arm64-v8a/libisonim.so app/src/main/jniLibs/arm64-v8a/libisonim_native.so
-    ./gradlew clean
+    {{rq}} ./gradlew clean
+
+# Every heavy command above takes a RunQuota lease, and the check fails when
+# the prefix is removed (tests/test_runquota_bridge.sh; needs `runquota` and
+# `runquotad` on PATH).
+test-runquota-bridge:
+    bash tests/test_runquota_bridge.sh --require
+    bash tests/test_runquota_bridge.sh --require --mutate-drop-bridge
